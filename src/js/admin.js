@@ -1,6 +1,6 @@
 import '../css/style.css';
 import {
-  collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
+  collection, deleteDoc, deleteField, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { mountDotArt } from './dot-art.js';
 import { db, isConfigured } from './firebase.js';
@@ -13,6 +13,19 @@ import { escapeHtml, euro, teamColorClass } from './ui.js';
 import { isSafeImage } from './photo.js';
 
 const DAY_MS = 86400000;
+
+// The privacy statement promises to delete everything within three months after the event.
+const EVENT_END = new Date('2027-04-19T00:00:00');
+const DELETE_BY = '18 July 2027';
+// Every collection holding member data. admins/ and config/ (goals, rewards, team names) stay.
+const MEMBER_DATA = [
+  ['donations', 'donations'],
+  ['memberPhotos', 'pictures'],
+  ['memberContacts', 'email addresses'],
+  ['pledgeThrottle', 'pledge timers'],
+  ['bans', 'bans'],
+  ['members', 'members'],
+];
 
 function tikkieNote(link, addedAtMs, now = Date.now()) {
   if (!link) return 'No Tikkie link saved — donors will only see bank transfer.';
@@ -150,6 +163,25 @@ function renderDashboard(user) {
           </div>
           <button class="btn btn-red" type="submit">Save</button>
           <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="label-panel admin-section wipe-section">
+        <h2>Delete all data after the event</h2>
+        <p>The privacy statement promises that everything is deleted within three months after the event,
+          so press this by <strong>${DELETE_BY}</strong>. It deletes for good:</p>
+        <ul>
+          <li>all members, email addresses and pictures</li>
+          <li>all donations (the tally and team pages go back to €0)</li>
+          <li>the payment details above (Revolut, IBAN, account name, Tikkie)</li>
+        </ul>
+        <p class="small-print">Goals, rewards and team names stay. Logins can't be deleted from here; you'll get the steps for that afterwards.</p>
+        <form class="form-panel-plain" id="a-wipe" novalidate>
+          <div class="field">
+            <label for="wipe-confirm">Type <code>DELETE EVERYTHING</code> to confirm</label>
+            <input id="wipe-confirm" name="confirm" autocomplete="off" />
+          </div>
+          <button class="btn btn-red" type="submit">Delete all data</button>
+          <div class="form-status" role="status" aria-live="polite"></div>
         </form>
       </section>
     </div>`;
@@ -353,6 +385,55 @@ function renderDashboard(user) {
     form.querySelector('[data-tikkie-status]').textContent = tikkieNote(tikkieLink, savedAtMs);
     status.textContent = 'Saved — the site is updated.';
     status.className = 'form-status';
+  });
+
+  root.querySelector('#a-wipe').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const status = form.querySelector('.form-status');
+    const say = (html, isError) => { status.innerHTML = html; status.className = `form-status${isError ? ' error' : ''}`; };
+    if (form.confirm.value.trim() !== 'DELETE EVERYTHING') return say('Type DELETE EVERYTHING exactly to confirm.', true);
+    if (Date.now() < EVENT_END.getTime()
+      && !confirm("The event isn't over yet! Deleting now wipes every sign-up and donation. Really go ahead?")) return;
+    if (!confirm("Last check: delete all members, donations and payment details for good? This can't be undone.")) return;
+
+    const button = form.querySelector('button');
+    button.disabled = true;
+    const counts = [];
+    try {
+      for (const [name, label] of MEMBER_DATA) {
+        say(`Deleting ${label}…`);
+        const snap = await getDocs(collection(db, name));
+        // A batch holds at most 500 writes.
+        for (let i = 0; i < snap.docs.length; i += 400) {
+          const batch = writeBatch(db);
+          snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        counts.push(`${snap.size} ${label}`);
+      }
+      say('Clearing payment details…');
+      await setDoc(doc(db, 'config', 'public'), {
+        revolutUsername: deleteField(), iban: deleteField(), accountName: deleteField(),
+        tikkieLink: deleteField(), tikkieAddedAt: deleteField(),
+      }, { merge: true });
+      form.reset();
+      // Empty the payment fields on this page too, or pressing Save up there would put them back.
+      const settings = root.querySelector('#a-settings');
+      for (const f of ['revolutUsername', 'iban', 'accountName', 'tikkieLink']) settings[f].value = '';
+      settings.dataset.tikkieSaved = '';
+      settings.dataset.tikkieAddedAt = '0';
+      settings.querySelector('[data-tikkie-status]').textContent = tikkieNote('', 0);
+      say(`
+        <p><strong>Done.</strong> Deleted ${escapeHtml(counts.join(', '))}, and cleared the payment details.</p>
+        <p><strong>One step left: the logins.</strong> Each login still holds an email address. Open the
+          <a href="https://console.firebase.google.com/project/${escapeHtml(import.meta.env.VITE_FIREBASE_PROJECT_ID || '')}/authentication/users" target="_blank" rel="noopener">Firebase console → Authentication → Users</a>,
+          tick all users and delete them. Delete your own login last, once you no longer need this page.</p>`);
+    } catch (err) {
+      say(`Stopped partway: ${escapeHtml(err.message)}. Already deleted: ${escapeHtml(counts.join(', ') || 'nothing')}. Press the button again to finish.`, true);
+    } finally {
+      button.disabled = false;
+    }
   });
 
   root.addEventListener('click', async (e) => {
