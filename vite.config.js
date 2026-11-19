@@ -31,6 +31,7 @@ export default defineConfig({
         donate: resolve(__dirname, 'donate.html'),
         admin: resolve(__dirname, 'admin.html'),
         team: resolve(__dirname, 'team.html'),
+        privacy: resolve(__dirname, 'privacy.html'),
       },
     },
   },

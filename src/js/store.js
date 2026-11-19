@@ -206,6 +206,21 @@ export async function joinAsMember(user, { name, teamId, days }) {
   await batch.commit();
 }
 
+// Removes everything stored about a member: profile, email, picture and the pledge throttle.
+// Pending pledges are cancelled. Confirmed donations stay (the money did arrive, so team totals
+// stay right), but once the login itself is deleted too, nothing links them to a person anymore.
+export async function deleteMemberData(uid, donations) {
+  const batch = writeBatch(db);
+  for (const d of donations) {
+    if (d.uid === uid && d.status === 'pending') batch.update(doc(db, 'donations', d.id), { status: 'cancelled' });
+  }
+  batch.delete(doc(db, 'memberPhotos', uid));
+  batch.delete(doc(db, 'memberContacts', uid));
+  batch.delete(doc(db, 'pledgeThrottle', uid));
+  batch.delete(doc(db, 'members', uid));
+  await batch.commit();
+}
+
 export function updateMember(uid, changes) {
   return updateDoc(doc(db, 'members', uid), changes);
 }

@@ -80,7 +80,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'days'])
           && validName(request.resource.data.name)
           && validDays(request.resource.data.days));
-      allow delete: if isAdmin();
+      // Members can delete their own account (privacy: right to erasure).
+      allow delete: if isAdmin() || isSelf(uid);
     }
 
     // Member's email, private to them and admins.
@@ -91,7 +92,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['email'])
         && request.resource.data.keys().hasAll(['email'])
         && request.resource.data.email == request.auth.token.email;
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || isSelf(uid);
     }
 
     // Member's picture: a small JPEG data URL, set by the member, removable by admins.
@@ -124,7 +126,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['lastPledgeAt'])
         && request.resource.data.lastPledgeAt == request.time
         && request.time > resource.data.lastPledgeAt + duration.value(30, 's');
-      allow delete: if false;
+      // Only when deleting the whole account (the member doc goes in the same batch),
+      // so it can't be used to dodge the 30-second limit.
+      allow delete: if isSelf(uid)
+        && !existsAfter(/databases/$(database)/documents/members/$(uid));
     }
 
     // Donations. Members can only pledge pending donations in their own name;

@@ -4,10 +4,14 @@ import { mountDotArt } from './dot-art.js';
 import { mountAmbience } from './ambience.js';
 import { isConfigured } from './firebase.js';
 import {
-  cancelPledge, computeDonorRewards, isAdminUser, joinAsMember, removeMemberPhoto, setMemberPhoto, updateMember, watchPhotos, watchPublic,
+  cancelPledge, computeDonorRewards, deleteMemberData, isAdminUser, joinAsMember, removeMemberPhoto, setMemberPhoto, updateMember,
+  watchPhotos, watchPublic,
 } from './store.js';
 import { isSafeImage, resizeImage } from './photo.js';
-import { accountLinks, justCreatedAccount, logOut, needsVerification, renderLogin, renderVerify, watchUser } from './account.js';
+import {
+  accountLinks, authMessage, deleteLogin, justCreatedAccount, logOut, needsVerification, reauthenticate, renderLogin, renderVerify,
+  usesPassword, watchUser,
+} from './account.js';
 import { closedNotice, escapeHtml, euro, teamColorClass } from './ui.js';
 
 mountDotArt();
@@ -21,6 +25,8 @@ let isAdmin = false;
 let stats = null;
 let photos = {};
 let view = '';
+let accountDeleted = false;
+let deleting = false; // while true, live updates don't re-render the page mid-deletion
 
 if (!isConfigured) {
   root.innerHTML = closedNotice('Signing up');
@@ -58,7 +64,7 @@ function setPageHead(isAccount) {
 }
 
 function update() {
-  if (user === undefined || !stats) return;
+  if (user === undefined || !stats || deleting) return;
   const member = user ? stats.membersById[user.uid] : null;
   const next = !user ? 'login' : needsVerification(user) ? 'verify' : member ? 'account' : 'join';
 
@@ -67,6 +73,12 @@ function update() {
     setPageHead(view === 'account');
     if (view === 'login') {
       renderLogin(root, { title: 'Join BUIXIEVAL', intro: 'Log in or create an account, then pick your team. Your donations are linked to your account.' });
+      if (accountDeleted) {
+        root.insertAdjacentHTML('afterbegin', `
+          <div class="jar-panel notice-panel" role="status">
+            <p><strong>Your account is deleted.</strong> Your name, email, picture and days are gone. Thanks for being part of BUIXIEVAL!</p>
+          </div>`);
+      }
     } else if (view === 'verify') {
       renderVerify(root, user, { justCreated: justCreatedAccount });
     } else if (view === 'join') {
@@ -142,6 +154,8 @@ function renderJoin() {
         <legend>Which events are you coming to?</legend>
         ${dayChoices()}
       </fieldset>
+      <p class="small-print privacy-note">Your name, team and days are shown on this website, and so is how much you donate.
+        Your email stays private. See the <a href="privacy.html">privacy statement</a>.</p>
       <button class="btn btn-red" type="submit">Join the team</button>
       <p class="form-status" role="status" aria-live="polite"></p>
     </form>`;
@@ -226,9 +240,31 @@ function renderAccount(member) {
       </fieldset>
       <button class="btn btn-red" type="submit">Save</button>
       <p class="form-status" role="status" aria-live="polite"></p>
-    </form>`;
+    </form>
+    <div class="label-panel form-panel delete-panel">
+      <h3 class="panel-title">Delete your account</h3>
+      <p>This removes your name, email, picture and days for good. Pledges you haven't paid yet are cancelled.
+        Donations that were already confirmed still count for your team, but no longer show your name.
+        See the <a href="privacy.html">privacy statement</a> for what we keep and why.</p>
+      <button type="button" class="chip danger" data-delete-start>Delete my account…</button>
+      <div class="delete-confirm" data-delete-confirm hidden>
+        <p><strong>Are you sure?</strong> This can't be undone.
+          ${usesPassword(user) ? 'Fill in your password to confirm.' : 'Google will ask you to log in once more to confirm.'}</p>
+        ${usesPassword(user) ? `
+          <div class="field">
+            <label for="del-password">Password</label>
+            <input id="del-password" type="password" autocomplete="current-password" />
+          </div>` : ''}
+        <div class="preset-row">
+          <button type="button" class="chip danger" data-delete-yes>Yes, delete my account</button>
+          <button type="button" class="chip" data-delete-no>Keep my account</button>
+        </div>
+      </div>
+      <p class="form-status" data-delete-status role="status" aria-live="polite"></p>
+    </div>`;
 
   root.querySelector('[data-logout]').addEventListener('click', logOut);
+  wireDelete();
   wirePhoto();
   renderPhoto();
   const form = root.querySelector('form');
@@ -248,6 +284,57 @@ function renderAccount(member) {
     } catch {
       setStatus(status, 'Something went wrong — please try again.', true);
     }
+  });
+}
+
+function wireDelete() {
+  const start = root.querySelector('[data-delete-start]');
+  const confirmBox = root.querySelector('[data-delete-confirm]');
+  const status = root.querySelector('[data-delete-status]');
+  const yes = root.querySelector('[data-delete-yes]');
+  const toggle = (open) => {
+    confirmBox.hidden = !open;
+    start.hidden = open;
+    setStatus(status, '');
+  };
+  start.addEventListener('click', () => toggle(true));
+  root.querySelector('[data-delete-no]').addEventListener('click', () => toggle(false));
+
+  yes.addEventListener('click', async () => {
+    const me = user;
+    const password = root.querySelector('#del-password')?.value || '';
+    if (usesPassword(me) && !password) return setStatus(status, 'Fill in your password.', true);
+    yes.disabled = true;
+    setStatus(status, "Checking it's you…");
+    try {
+      // Confirm first: Firebase refuses to delete a login without a recent sign-in, and checking
+      // before touching the data means nothing is half-deleted if the password is wrong.
+      await reauthenticate(me, password);
+    } catch (err) {
+      yes.disabled = false;
+      if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return setStatus(status, '');
+      return setStatus(status, authMessage(err), true);
+    }
+    setStatus(status, 'Deleting your account…');
+    deleting = true;
+    let dataGone = false;
+    try {
+      await deleteMemberData(me.uid, stats.donations);
+      dataGone = true;
+      accountDeleted = true;
+      await deleteLogin(me);
+      if (user === me) user = null; // don't wait for the auth listener, or the join form flashes up
+    } catch {
+      accountDeleted = false;
+      yes.disabled = false;
+      if (!dataGone) {
+        deleting = false;
+        return setStatus(status, 'Something went wrong — please try again.', true);
+      }
+      alert("Your details are deleted, but your login could not be removed. Email EmskyR05@gmail.com and we'll finish it.");
+    }
+    deleting = false;
+    update();
   });
 }
 

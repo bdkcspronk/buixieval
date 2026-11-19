@@ -1,7 +1,7 @@
 import {
-  GoogleAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, getAuth,
-  onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
-  signInWithPopup, signOut,
+  EmailAuthProvider, GoogleAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser,
+  getAuth, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendEmailVerification,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
 } from 'firebase/auth';
 import { app, useEmulators } from './firebase.js';
 import { escapeHtml } from './ui.js';
@@ -20,6 +20,17 @@ export function watchUser(callback) {
   return () => { userListeners.delete(callback); stop(); };
 }
 export const logOut = () => signOut(auth);
+
+// Deleting a login needs a recent sign-in, so members confirm who they are first:
+// with their password for email accounts, with the Google popup otherwise.
+export const usesPassword = (user) => user.providerData.some((p) => p.providerId === 'password');
+export function reauthenticate(user, password) {
+  return usesPassword(user)
+    ? reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password))
+    : reauthenticateWithPopup(user, new GoogleAuthProvider());
+}
+// Deletes the Firebase login (and with it the email address). Signs the user out.
+export const deleteLogin = (user) => deleteUser(user);
 
 // Email/password accounts must confirm their address before they can join or pledge (the
 // rules check email_verified). Google accounts are verified already.
@@ -93,7 +104,10 @@ const MESSAGES = {
   'auth/invalid-email': 'That email address looks wrong.',
   'auth/too-many-requests': 'Too many tries — wait a minute and try again.',
   'auth/popup-blocked': 'Your browser blocked the Google pop-up — allow pop-ups and try again.',
+  'auth/user-mismatch': 'That is a different Google account — pick the one you log in with here.',
+  'auth/missing-password': 'Fill in your password.',
 };
+export const authMessage = (err) => MESSAGES[err?.code] || 'Something went wrong — please try again.';
 
 // "Check your inbox" panel for email/password accounts that haven't verified yet.
 // The page re-renders by itself (via watchUser) once the email is verified.

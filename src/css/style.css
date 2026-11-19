@@ -1,4 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Calligraffitti&family=Kalam:wght@700&family=Rubik:wght@400;500;700&display=swap');
+/* Fonts are bundled from npm (Fontsource) instead of loaded from Google Fonts,
+   so visitors' IP addresses aren't sent to Google (see privacy.html). */
+@import '@fontsource/archivo-black/400.css';
+@import '@fontsource/calligraffitti/400.css';
+@import '@fontsource/kalam/700.css';
+@import '@fontsource/rubik/400.css';
+@import '@fontsource/rubik/500.css';
+@import '@fontsource/rubik/700.css';
 
 :root {
   --ink: #141010;
@@ -2359,3 +2366,72 @@ textarea {
 .ambience-toggle.is-on .amb-icon-on { display: block; fill: #fff; stroke: #fff; }
 .ambience-toggle.is-on .amb-icon-off { display: none; }
 
+
+.site-footer .footer-links {
+  margin-top: 0.5rem;
+}
+
+.site-footer .footer-links a,
+.site-footer .footer-links a:visited {
+  color: var(--yellow-hi);
+  text-decoration: underline;
+}
+
+.site-footer .footer-links a:hover {
+  color: #fff;
+}
+
+/* PRIVACY PAGE */
+.legal {
+  display: grid;
+  gap: 22px;
+}
+
+.legal .label-panel h2 {
+  margin-top: 0;
+}
+
+.legal .label-panel > :last-child {
+  margin-bottom: 0;
+}
+
+.legal a {
+  overflow-wrap: anywhere;
+}
+
+.legal ul {
+  padding-left: 20px;
+}
+
+.legal li + li {
+  margin-top: 6px;
+}
+
+.legal-list dt {
+  font-weight: 700;
+  margin-top: 14px;
+}
+
+.legal-list dt:first-child {
+  margin-top: 0;
+}
+
+.legal-list dd {
+  margin: 4px 0 0;
+}
+
+.legal-list em {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.9em;
+  opacity: 0.8;
+}
+
+/* Account deletion */
+.delete-panel .delete-confirm {
+  margin-top: 12px;
+}
+
+.delete-panel .delete-confirm .field {
+  margin-bottom: 12px;
+}

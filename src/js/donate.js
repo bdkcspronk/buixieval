@@ -123,7 +123,8 @@ function renderForm(member) {
     const teamName = teamId ? stats.teams.find((t) => t.id === teamId)?.name || 'your team' : null;
     review.innerHTML = `
       <p>You're pledging <strong>${euro(amount)}</strong>${teamName ? ` for <strong>${escapeHtml(teamName)}</strong>` : ' for the event (no team)'}.</p>
-      <p class="small-print">Your pledge is saved to the admin right away, then you'll see how to pay.</p>
+      <p class="small-print">Your pledge is saved to the admin right away, then you'll see how to pay.
+        Once it's confirmed, your name and the amount show up on the team page and in the top donors. <a href="privacy.html">Privacy statement</a></p>
       <div class="review-actions">
         <button type="button" class="btn btn-red" data-confirm>Confirm pledge</button>
         <button type="button" class="btn btn-dark" data-back>Go back</button>
