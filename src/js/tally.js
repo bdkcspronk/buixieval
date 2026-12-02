@@ -1,4 +1,4 @@
-import { escapeHtml, euro, teamColorClass } from './ui.js';
+import { earlyBadge, escapeHtml, euro, teamColorClass } from './ui.js';
 
 const FILL_MS = 3500; // full first fill
 const MIN_UPDATE_MS = 1500; // smallest live-update animation
@@ -91,7 +91,7 @@ function leaderboardPanel(leaderboard, teamsById) {
   const rows = leaderboard.map((d, i) => `
     <li>
       <span class="rank">${i + 1}</span>
-      <span class="who">${escapeHtml(d.name)}${d.teamId && teamsById[d.teamId] ? `<small><span class="team-dot ${teamColorClass(teamsById[d.teamId])}"></span>${escapeHtml(teamsById[d.teamId].name)}</small>` : ''}</span>
+      <span class="who">${escapeHtml(d.name)}${earlyBadge(d)}${d.teamId && teamsById[d.teamId] ? `<small><span class="team-dot ${teamColorClass(teamsById[d.teamId])}"></span>${escapeHtml(teamsById[d.teamId].name)}</small>` : ''}</span>
       <span class="amt">${euro(d.amount)}</span>
     </li>`).join('');
   return `

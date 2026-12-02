@@ -2435,3 +2435,14 @@ textarea {
 .delete-panel .delete-confirm .field {
   margin-bottom: 12px;
 }
+
+/* Early donor badge, shown after a member's name */
+.early-badge {
+  display: inline-block;
+  margin-left: 0.15em;
+  font-size: 0.85em;
+  line-height: 1;
+  vertical-align: 0.05em;
+  text-shadow: none;
+  cursor: help;
+}

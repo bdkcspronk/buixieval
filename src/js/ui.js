@@ -7,6 +7,11 @@ export const euro = (amount) => euroFormat.format(amount);
 
 export const teamColorClass = (team) => (team?.id === 'blue' ? 'team-blue' : team?.id === 'pink' ? 'team-pink' : '');
 
+// Small badge shown after the name of members who donated before the early donor cut-off.
+export const earlyBadge = (member) => (member?.earlyDonor
+  ? ' <span class="early-badge" title="Early donor" aria-label="Early donor" role="img">🌅</span>'
+  : '');
+
 export const revolutLink = (username) => `https://revolut.me/${encodeURIComponent(username)}`;
 
 export function closedNotice(what) {

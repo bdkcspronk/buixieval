@@ -6,10 +6,10 @@ import { mountDotArt } from './dot-art.js';
 import { db, isConfigured } from './firebase.js';
 import { logOut, renderLogin, watchUser } from './account.js';
 import {
-  DEFAULT_GOALS, DEFAULT_REWARDS, DEFAULT_TEAM_GOAL, TEAMS, TIKKIE_VALID_DAYS, computeDonorRewards, computeStats,
+  DEFAULT_EARLY_DONOR_UNTIL, DEFAULT_GOALS, DEFAULT_REWARDS, DEFAULT_TEAM_GOAL, TEAMS, TIKKIE_VALID_DAYS, computeDonorRewards, computeStats,
 } from './store.js';
 import { schedule } from './schedule-data.js';
-import { escapeHtml, euro, teamColorClass } from './ui.js';
+import { earlyBadge, escapeHtml, euro, teamColorClass } from './ui.js';
 import { isSafeImage } from './photo.js';
 
 const DAY_MS = 86400000;
@@ -161,6 +161,11 @@ function renderDashboard(user) {
             <label for="st-rewards">Individual rewards — one per line: <code>amount | reward</code>. Start with <code>every</code> to repeat it; end with <code>| first 3</code> to limit it.</label>
             <textarea id="st-rewards" name="rewards" rows="10"></textarea>
           </div>
+          <div class="field">
+            <label for="st-early">Early donor badge 🌅 — given to members with a confirmed donation pledged up to and including</label>
+            <input id="st-early" name="earlyDonorUntil" type="date" />
+            <p class="small-print">Leave empty to hand out no badges.</p>
+          </div>
           <button class="btn btn-red" type="submit">Save</button>
           <p class="form-status" role="status" aria-live="polite"></p>
         </form>
@@ -263,7 +268,7 @@ function renderDashboard(user) {
         isSafeImage(data.memberPhotos[m.id]?.image)
           ? `<span class="admin-photo"><img src="${data.memberPhotos[m.id].image}" alt="" /><button class="chip danger photo-x" data-action="remove-photo" data-id="${escapeHtml(m.id)}" title="Remove picture" aria-label="Remove picture of ${escapeHtml(m.name)}">✕</button></span>`
           : '—',
-        escapeHtml(m.name),
+        `${escapeHtml(m.name)}${earlyBadge(m)}`,
         escapeHtml(email(m.id) || '—'),
         `<select class="move-team ${stats.teamsById[m.teamId] ? '' : 'no-team'}" data-id="${escapeHtml(m.id)}" aria-label="Team for ${escapeHtml(m.name)}">
           ${stats.teamsById[m.teamId] ? '' : '<option value="" selected disabled>No team — pick one</option>'}
@@ -291,6 +296,7 @@ function renderDashboard(user) {
     const teamGoal = config?.teamGoal?.amount ? config.teamGoal : DEFAULT_TEAM_GOAL;
     form.teamGoalAmount.value = teamGoal.amount;
     form.teamGoalLabel.value = teamGoal.label;
+    form.earlyDonorUntil.value = config?.earlyDonorUntil ?? DEFAULT_EARLY_DONOR_UNTIL;
     form.rewards.value = (config?.rewards?.length ? config.rewards : DEFAULT_REWARDS).map(formatReward).join('\n');
 
     const names = root.querySelector('#a-team-names');
@@ -375,6 +381,7 @@ function renderDashboard(user) {
       goals: goals.sort((a, b) => a.amount - b.amount),
       teamGoal,
       rewards,
+      earlyDonorUntil: form.earlyDonorUntil.value,
       ...tikkieFields,
     }, { merge: true });
     form.revolutUsername.value = revolutUsername;

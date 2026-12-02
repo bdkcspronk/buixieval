@@ -35,6 +35,16 @@ export const DEFAULT_REWARDS = [
   { amount: 100, label: 'Buixieval god — Emma and Camiel are your beerfeut for the week' },
 ];
 
+// Members with a confirmed donation pledged on or before this day (inclusive, local time)
+// get the early donor badge. Admins can change it; this is the fallback.
+export const DEFAULT_EARLY_DONOR_UNTIL = '2027-03-31';
+
+// End of the given YYYY-MM-DD day in milliseconds, or 0 for an empty/invalid date.
+export function endOfDayMs(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1).getTime() - 1 : 0;
+}
+
 // The two teams are fixed; their ids must match validTeam() in firestore.rules.
 export const TEAMS = [
   { id: 'blue', name: 'Blue', emoji: '💙', order: 1 },
@@ -76,6 +86,13 @@ export function computeStats({ members, donations, config }) {
 
   const raisedBy = {};
   const pendingBy = {};
+  // Early donor: a confirmed donation pledged (createdAt, not confirmedAt, so slow admins don't
+  // cost anyone the badge) before the cut-off.
+  const earlyDonorUntil = config?.earlyDonorUntil ?? DEFAULT_EARLY_DONOR_UNTIL;
+  const earlyCutoffMs = endOfDayMs(earlyDonorUntil);
+  const early = new Set(confirmed
+    .filter((d) => d.createdAt?.toMillis && d.createdAt.toMillis() <= earlyCutoffMs)
+    .map((d) => d.uid));
   for (const d of confirmed) raisedBy[d.uid] = (raisedBy[d.uid] || 0) + d.amount;
   for (const d of pending) pendingBy[d.uid] = (pendingBy[d.uid] || 0) + d.amount;
 
@@ -100,6 +117,7 @@ export function computeStats({ members, donations, config }) {
     pending: pendingBy[m.id] || 0,
     raisedByTeam: raisedByTeam[m.id] || {},
     pendingByTeam: pendingByTeam[m.id] || {},
+    earlyDonor: early.has(m.id),
   }));
   const membersById = Object.fromEntries(memberStats.map((m) => [m.id, m]));
 
@@ -116,7 +134,7 @@ export function computeStats({ members, donations, config }) {
     .filter((m) => m.raised > 0)
     .sort((a, b) => b.raised - a.raised)
     .slice(0, 10)
-    .map((m) => ({ name: m.name, amount: m.raised, teamId: m.teamId }));
+    .map((m) => ({ name: m.name, amount: m.raised, teamId: m.teamId, earlyDonor: m.earlyDonor }));
 
   const going = {};
   for (const m of members) for (const day of m.days || []) going[day] = (going[day] || 0) + 1;
@@ -154,6 +172,7 @@ export function computeStats({ members, donations, config }) {
     teamGoal,
     rewards,
     winnerId,
+    earlyDonorUntil,
     payment: {
       revolutUsername: config?.revolutUsername || '',
       iban: config?.iban || '',

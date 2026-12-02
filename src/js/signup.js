@@ -12,7 +12,7 @@ import {
   accountLinks, authMessage, deleteLogin, justCreatedAccount, logOut, needsVerification, reauthenticate, renderLogin, renderVerify,
   usesPassword, watchUser,
 } from './account.js';
-import { closedNotice, escapeHtml, euro, teamColorClass } from './ui.js';
+import { closedNotice, earlyBadge, escapeHtml, euro, teamColorClass } from './ui.js';
 
 mountDotArt();
 mountAmbience();
@@ -193,7 +193,7 @@ function renderAccount(member) {
       <div class="account-head">
         <span class="icon-badge">${escapeHtml(team?.emoji || '⭐')}</span>
         <div>
-          <h2 data-name>${escapeHtml(member.name)}</h2>
+          <h2><span data-name>${escapeHtml(member.name)}</span>${earlyBadge(member)}</h2>
           <p>Team <strong>${escapeHtml(team?.name || '—')}</strong> · ${escapeHtml(user.email)}</p>
         </div>
       </div>

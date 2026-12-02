@@ -5,7 +5,7 @@ import { isConfigured } from './firebase.js';
 import { computeStats, watchPhotos, watchPublic } from './store.js';
 import { isSafeImage } from './photo.js';
 import { treemap } from './treemap.js';
-import { closedNotice, escapeHtml, euro, teamColorClass } from './ui.js';
+import { closedNotice, earlyBadge, escapeHtml, euro, teamColorClass } from './ui.js';
 import { accountLinks, watchUser } from './account.js';
 
 mountDotArt();
@@ -116,12 +116,11 @@ function render() {
     <div class="roster">
       ${stats.teams.map((t) => {
         const names = membersOf(t)
-          .sort((a, b) => rosterRank(a) - rosterRank(b) || a.name.localeCompare(b.name))
-          .map((m) => m.name);
+          .sort((a, b) => rosterRank(a) - rosterRank(b) || a.name.localeCompare(b.name));
         return `
       <section class="roster-team ${teamColorClass(t)}">
         <h2>${escapeHtml(t.emoji || '')} Team ${escapeHtml(t.name)} <span>${names.length}</span></h2>
-        ${names.length ? `<ul>${names.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : '<p>No members yet.</p>'}
+        ${names.length ? `<ul>${names.map((n) => `<li>${escapeHtml(n.name)}${earlyBadge(n)}</li>`).join('')}</ul>` : '<p>No members yet.</p>'}
       </section>`;
       }).join('')}
     </div>`;
@@ -265,7 +264,7 @@ function drawMap() {
       <div class="member-block tone-${i % 3} ${teamColorClass(team)}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px" title="${escapeHtml(m.name)} — ${euro(item.raised)}${team ? ` for Team ${escapeHtml(team.name)}` : ''}">
         <div class="member-inner ${photo ? 'has-photo' : ''}" style="font-size:${size.toFixed(1)}px">
           ${photo ? `<img class="member-photo" src="${photo}" alt="" /><span class="photo-tint"></span>` : ''}
-          <span class="member-name">${leader && m.id === leader.member.id && item.teamId === leader.teamId ? '👑 ' : ''}${escapeHtml(m.name)}</span>
+          <span class="member-name">${leader && m.id === leader.member.id && item.teamId === leader.teamId ? '👑 ' : ''}${escapeHtml(m.name)}${earlyBadge(m)}</span>
           ${roomy ? `<span class="member-amount">${euro(item.raised)}</span>` : ''}
           ${roomy && item.pending && h > 90 ? `<span class="member-pending">+${euro(item.pending)} pending</span>` : ''}
         </div>
