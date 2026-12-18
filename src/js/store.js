@@ -1,4 +1,6 @@
-import { collection, deleteDoc, doc, getDoc, onSnapshot, setDoc, writeBatch, serverTimestamp, updateDoc } from 'firebase/firestore';
+import {
+  Timestamp, collection, deleteDoc, doc, getDoc, onSnapshot, setDoc, writeBatch, serverTimestamp, updateDoc,
+} from 'firebase/firestore';
 import { db } from './firebase.js';
 
 // Tikkie payment requests expire after roughly two weeks; the countdown starts when the link is saved in admin.
@@ -279,6 +281,35 @@ function makeReference() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = crypto.getRandomValues(new Uint8Array(5));
   return 'BX-' + Array.from(bytes, (b) => chars[b % chars.length]).join('');
+}
+
+// Admin only: a donation that came in another way (cash etc.), confirmed straight away.
+// date is YYYY-MM-DD; a past day is stored as noon that day, today as the server time.
+export async function addManualDonation({ uid, teamId, amount, date }) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+  const day = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) : null;
+  const isPast = day && endOfDayMs(date) < Date.now();
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const reference = makeReference();
+    try {
+      await setDoc(doc(db, 'donations', reference), {
+        uid,
+        teamId,
+        amount,
+        status: 'confirmed',
+        reference,
+        createdAt: isPast ? Timestamp.fromDate(day) : serverTimestamp(),
+        confirmedAt: serverTimestamp(),
+        method: 'manual',
+      });
+      return reference;
+    } catch (err) {
+      lastError = err;
+      if (err?.code !== 'permission-denied') break;
+    }
+  }
+  throw lastError;
 }
 
 // Members can cancel their own pending pledge; the rules refuse anything else.

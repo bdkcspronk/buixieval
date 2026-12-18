@@ -6,7 +6,7 @@ import { mountDotArt } from './dot-art.js';
 import { db, isConfigured } from './firebase.js';
 import { logOut, renderLogin, watchUser } from './account.js';
 import {
-  DEFAULT_EARLY_DONOR_UNTIL, DEFAULT_GOALS, DEFAULT_REWARDS, DEFAULT_TEAM_GOAL, TEAMS, TIKKIE_VALID_DAYS, computeDonorRewards, computeStats,
+  DEFAULT_EARLY_DONOR_UNTIL, DEFAULT_GOALS, DEFAULT_REWARDS, DEFAULT_TEAM_GOAL, TEAMS, TIKKIE_VALID_DAYS, addManualDonation, computeDonorRewards, computeStats,
 } from './store.js';
 import { schedule } from './schedule-data.js';
 import { earlyBadge, escapeHtml, euro, teamColorClass } from './ui.js';
@@ -99,6 +99,32 @@ function renderDashboard(user) {
         <h2>Pending donations</h2>
         <p class="small-print">Check your Revolut / bank app, then confirm the ones that arrived. Match on the reference.</p>
         <div id="a-pending"></div>
+      </section>
+      <section class="label-panel admin-section">
+        <h2>Add a donation</h2>
+        <p class="small-print">For money that came in another way, like cash. It counts as confirmed straight away.</p>
+        <form class="form-panel-plain" id="a-add-donation" novalidate>
+          <div class="field">
+            <label for="ad-member">Member</label>
+            <select id="ad-member" name="member" required><option value="">Pick a member…</option></select>
+          </div>
+          <div class="field">
+            <label for="ad-team">For team</label>
+            <select id="ad-team" name="team" required>
+              ${TEAMS.map((t) => `<option value="${t.id}">${t.id === 'blue' ? 'Blue' : 'Pink'} team</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="ad-amount">Amount (€)</label>
+            <input id="ad-amount" name="amount" type="number" min="1" max="10000" step="1" class="amount-input" required />
+          </div>
+          <div class="field">
+            <label for="ad-date">Date received (counts for the early donor badge)</label>
+            <input id="ad-date" name="date" type="date" required />
+          </div>
+          <button class="btn btn-red" type="submit">Add donation</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
       </section>
       <section class="label-panel admin-section">
         <h2>All donations</h2>
@@ -239,7 +265,7 @@ function renderDashboard(user) {
       ['When', 'Reference', 'Name', 'Team', 'Amount', 'Status', ''],
       done.map((d) => [
         formatDate(d.createdAt),
-        `<code>${escapeHtml(d.reference)}</code>`,
+        `<code>${escapeHtml(d.reference)}</code>${d.method === 'manual' ? '<br /><small>added by admin</small>' : ''}`,
         escapeHtml(realName(d)),
         escapeHtml(teamName(d.teamId)),
         euro(d.amount),
@@ -259,6 +285,16 @@ function renderDashboard(user) {
         d.earned.length ? `<ul class="earned">${d.earned.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : '—',
       ]),
     ) : '<p>No confirmed donations yet.</p>';
+
+    // Refresh the member picker without losing what's selected.
+    const picker = root.querySelector('#ad-member');
+    const picked = picker.value;
+    picker.innerHTML = '<option value="">Pick a member…</option>' + [...stats.members]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}${email(m.id) ? ` (${escapeHtml(email(m.id))})` : ''}</option>`)
+      .join('');
+    picker.value = stats.membersById[picked] ? picked : '';
+    for (const opt of root.querySelector('#ad-team').options) opt.textContent = teamName(opt.value);
 
     const members = [...stats.members].sort(newestFirst);
     root.querySelector('#a-members').innerHTML = members.length ? table(
@@ -304,6 +340,43 @@ function renderDashboard(user) {
   }
 
   root.querySelector('[data-logout]').addEventListener('click', logOut);
+
+  const todayYmd = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const addForm = root.querySelector('#a-add-donation');
+  addForm.date.value = todayYmd();
+  addForm.date.max = todayYmd();
+  // Default the team to the member's own team.
+  addForm.member.addEventListener('change', () => {
+    const teamId = data.members.find((m) => m.id === addForm.member.value)?.teamId;
+    if (TEAMS.some((t) => t.id === teamId)) addForm.team.value = teamId;
+  });
+  addForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = addForm.querySelector('.form-status');
+    const say = (text, isError) => { status.textContent = text; status.className = `form-status${isError ? ' error' : ''}`; };
+    const uid = addForm.member.value;
+    const amount = Number(addForm.amount.value);
+    const date = addForm.date.value;
+    if (!uid) return say('Pick a member.', true);
+    if (!Number.isInteger(amount) || amount < 1 || amount > 10000) return say('Enter a whole amount between €1 and €10,000.', true);
+    if (!date || date > todayYmd()) return say('Pick the date it was received (not in the future).', true);
+    const name = data.members.find((m) => m.id === uid)?.name || 'member';
+    if (!confirm(`Add ${euro(amount)} from ${name} as a confirmed donation?`)) return;
+    const button = addForm.querySelector('button');
+    button.disabled = true;
+    try {
+      const reference = await addManualDonation({ uid, teamId: addForm.team.value, amount, date });
+      say(`Added ${euro(amount)} for ${name} (${reference}).`);
+      addForm.amount.value = '';
+    } catch (err) {
+      say(`That didn't work: ${err.message}`, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   root.addEventListener('change', async (e) => {
     const select = e.target.closest('.move-team');

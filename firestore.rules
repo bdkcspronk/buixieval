@@ -157,6 +157,23 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/pledgeThrottle/$(request.auth.uid)).data.lastPledgeAt == request.time;
+      // Admins can record a donation that came in another way (cash etc.), confirmed straight away.
+      // createdAt may lie in the past, so a cash donation entered late still counts as early.
+      allow create: if isAdmin()
+        && id.matches('^BX-[A-Z0-9]{5}$')
+        && request.resource.data.keys().hasOnly(['uid', 'teamId', 'amount', 'status', 'reference', 'createdAt', 'confirmedAt', 'method'])
+        && request.resource.data.keys().hasAll(['uid', 'teamId', 'amount', 'status', 'reference', 'createdAt', 'confirmedAt', 'method'])
+        && request.resource.data.reference == id
+        && exists(/databases/$(database)/documents/members/$(request.resource.data.uid))
+        && validTeam(request.resource.data.teamId)
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 1
+        && request.resource.data.amount <= 10000
+        && request.resource.data.status == 'confirmed'
+        && request.resource.data.method == 'manual'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdAt <= request.time
+        && request.resource.data.confirmedAt == request.time;
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'confirmedAt'])
         && request.resource.data.status in ['pending', 'confirmed', 'rejected'];
