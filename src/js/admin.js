@@ -96,6 +96,11 @@ function renderDashboard(user) {
       </div>
       <div class="admin-stats" id="a-stats"></div>
       <section class="label-panel admin-section">
+        <h2>People per day</h2>
+        <p class="small-print">Who signed up for which day, to plan food, drinks and space. Updates live.</p>
+        <div id="a-days"></div>
+      </section>
+      <section class="label-panel admin-section">
         <h2>Pending donations</h2>
         <p class="small-print">Check your Revolut / bank app, then confirm the ones that arrived. Match on the reference.</p>
         <div id="a-pending"></div>
@@ -246,6 +251,24 @@ function renderDashboard(user) {
       <div class="lid"><span class="num">${euro(stats.totalPending)}</span><span class="label">pending</span></div>
       <div class="lid"><span class="num">${stats.memberCount}</span><span class="label">members</span></div>`;
 
+    const members = [...stats.members].sort((a, b) => a.name.localeCompare(b.name));
+    const noDays = members.filter((m) => !m.days?.length).length;
+    root.querySelector('#a-days').innerHTML = members.length ? table(
+      ['Day', 'People', ...stats.teams.map((t) => `<span class="team-dot ${teamColorClass(t)}"></span>${escapeHtml(t.name)}`), 'Who'],
+      schedule.map((ev) => {
+        const going = members.filter((m) => m.days?.includes(ev.key));
+        return [
+          `<strong>${escapeHtml(ev.day)} ${escapeHtml(ev.date)}</strong><br /><small>${ev.emoji} ${escapeHtml(ev.title)}</small>`,
+          `<strong>${going.length}</strong>`,
+          ...stats.teams.map((t) => going.filter((m) => m.teamId === t.id).length),
+          going.length
+            ? `<details class="day-names"><summary>Show names</summary>${going.map((m) => escapeHtml(m.name)).join(', ')}</details>`
+            : '—',
+        ];
+      }),
+    ) + (noDays ? `<p class="small-print">${noDays} member${noDays === 1 ? ' hasn\'t' : 's haven\'t'} picked any days.</p>` : '')
+      : '<p>No members yet.</p>';
+
     const pending = data.donations.filter((d) => d.status === 'pending').sort(newestFirst);
     root.querySelector('#a-pending').innerHTML = pending.length ? table(
       ['When', 'Reference', 'Name', 'Team', 'Amount', ''],
@@ -296,10 +319,9 @@ function renderDashboard(user) {
     picker.value = stats.membersById[picked] ? picked : '';
     for (const opt of root.querySelector('#ad-team').options) opt.textContent = teamName(opt.value);
 
-    const members = [...stats.members].sort(newestFirst);
     root.querySelector('#a-members').innerHTML = members.length ? table(
       ['Joined', 'Picture', 'Name', 'Email', 'Team', 'Donated', 'Days', ''],
-      members.map((m) => [
+      [...members].sort(newestFirst).map((m) => [
         formatDate(m.createdAt),
         isSafeImage(data.memberPhotos[m.id]?.image)
           ? `<span class="admin-photo"><img src="${data.memberPhotos[m.id].image}" alt="" /><button class="chip danger photo-x" data-action="remove-photo" data-id="${escapeHtml(m.id)}" title="Remove picture" aria-label="Remove picture of ${escapeHtml(m.name)}">✕</button></span>`

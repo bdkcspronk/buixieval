@@ -2213,6 +2213,15 @@ textarea {
   white-space: normal;
 }
 
+.day-names {
+  min-width: 240px;
+  white-space: normal;
+}
+
+.day-names summary {
+  cursor: pointer;
+}
+
 .inline-form .btn {
   cursor: pointer;
   padding: 10px 18px;
