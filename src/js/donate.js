@@ -86,7 +86,7 @@ function renderForm(member) {
         <label for="dn-team">Which team does it count for?</label>
         <select id="dn-team" name="team">
           ${stats.teams.map((t) => `<option value="${escapeHtml(t.id)}" ${t.id === member.teamId ? 'selected' : ''}>${escapeHtml(t.emoji || '')} ${escapeHtml(t.name)}${t.id === member.teamId ? ' (your team)' : ''}</option>`).join('')}
-          <option value="">No team — just the event</option>
+          <option value="">No team, just the event</option>
         </select>
       </div>
       <button class="btn btn-red" type="submit">Review pledge</button>
@@ -149,7 +149,7 @@ function renderForm(member) {
         showPayment({ name: member.name, amount, reference, payment: stats.payment });
       } catch {
         button.disabled = false;
-        status.textContent = 'Something went wrong — wait half a minute and try again.';
+        status.textContent = 'Something went wrong. Wait half a minute and try again.';
         status.className = 'form-status error';
       }
     });
@@ -211,7 +211,7 @@ function showPayment({ name, amount, reference, payment }) {
       ${methods.length ? `
         ${chooser}
         <div class="pay-option method-panel"></div>` : `
-        <p class="script coming-soon">Payment details are coming soon — your pledge is saved and we'll let you know how to pay.</p>`}
+        <p class="script coming-soon">Payment details aren't up yet. Your pledge is saved and we'll tell you how to pay.</p>`}
 
       <p class="small-print">Your donation shows up on your team page as soon as an organiser confirms it has arrived. You can follow it on your account page.</p>
       <div class="hero-ctas">

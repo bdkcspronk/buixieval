@@ -55,7 +55,7 @@ function progressPanel({ totalRaised, totalPending, goals, teams }, drawn) {
       ${legend ? `<div class="goal-legend">${legend}</div>` : ''}
       <p class="next-goal script">${next
         ? `${euro(next.amount - totalRaised)} to go until: ${escapeHtml(next.label)}`
-        : 'Every goal smashed — legends!'}</p>
+        : 'Every goal reached. Legends!'}</p>
       <h3 class="goal-list-title">Collective goals <span>${reachedCount}/${goals.length} unlocked</span></h3>
       <ul class="goal-list">${goalList}</ul>
     </div>`;
@@ -97,7 +97,7 @@ function leaderboardPanel(leaderboard, teamsById) {
   return `
     <div class="label-panel leaderboard">
       <h3>Top donors</h3>
-      ${rows ? `<ol>${rows}</ol>` : '<p>No confirmed donations yet — be the first!</p>'}
+      ${rows ? `<ol>${rows}</ol>` : '<p>No confirmed donations yet. Be the first!</p>'}
       <a class="link-btn" href="donate.html#rewards">See what donating gets you →</a>
     </div>`;
 }

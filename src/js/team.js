@@ -112,7 +112,7 @@ function render() {
       ${stats.teams.map((t) => `<span class="map-legend-item ${teamColorClass(t)}">${escapeHtml(t.emoji || '')} Team ${escapeHtml(t.name)} · ${membersOf(t).length}</span>`).join('')}
     </div>
     <div class="member-map" id="member-map"></div>
-    <p class="map-note script">Everyone fights for the same space — the more you donate, the bigger your block.</p>
+    <p class="map-note script">Everyone fights for the same space. The more you donate, the bigger your block.</p>
     <div class="roster">
       ${stats.teams.map((t) => {
         const names = membersOf(t)
@@ -240,7 +240,7 @@ function drawMap() {
 
   if (!blocks.length) {
     map.style.height = '';
-    map.innerHTML = '<div class="member-empty"><p>No donations yet — be the first to give!</p></div>';
+    map.innerHTML = '<div class="member-empty"><p>No donations yet. Be the first!</p></div>';
     return;
   }
 

@@ -19,6 +19,6 @@ export function closedNotice(what) {
   return `
     <div class="jar-panel notice-panel">
       <p class="script">${escapeHtml(what)} opens soon!</p>
-      <p>Check back soon — this bit isn't switched on yet.</p>
+      <p>Check back soon, this bit isn't switched on yet.</p>
     </div>`;
 }

@@ -181,7 +181,7 @@ function renderJoin() {
       await joinAsMember(user, { name, teamId, days });
     } catch {
       button.disabled = false;
-      setStatus(status, 'Something went wrong — please try again.', true);
+      setStatus(status, 'Something went wrong. Please try again.', true);
     }
   });
 }
@@ -282,7 +282,7 @@ function renderAccount(member) {
       root.querySelector('[data-name]').textContent = name;
       setStatus(status, 'Saved!');
     } catch {
-      setStatus(status, 'Something went wrong — please try again.', true);
+      setStatus(status, 'Something went wrong. Please try again.', true);
     }
   });
 }
@@ -329,7 +329,7 @@ function wireDelete() {
       yes.disabled = false;
       if (!dataGone) {
         deleting = false;
-        return setStatus(status, 'Something went wrong — please try again.', true);
+        return setStatus(status, 'Something went wrong. Please try again.', true);
       }
       alert("Your details are deleted, but your login could not be removed. Email EmskyR05@gmail.com and we'll finish it.");
     }
@@ -372,7 +372,7 @@ function wirePhoto() {
       setStatus(status, '');
       renderPhoto();
     } catch (err) {
-      setStatus(status, err.message?.includes('picture') ? err.message : 'That didn\'t work — try another picture.', true);
+      setStatus(status, err.message?.includes('picture') ? err.message : 'That didn\'t work. Try another picture.', true);
     }
   });
 
@@ -382,9 +382,9 @@ function wirePhoto() {
       await setMemberPhoto(user.uid, pendingPhoto);
       pendingPhoto = null;
       renderPhoto();
-      setStatus(status, 'Uploaded — looking good!');
+      setStatus(status, 'Uploaded!');
     } catch {
-      setStatus(status, 'That didn\'t work — please try again.', true);
+      setStatus(status, 'That didn\'t work. Please try again.', true);
     }
   });
 
@@ -399,7 +399,7 @@ function wirePhoto() {
       await removeMemberPhoto(user.uid);
       setStatus(status, 'Picture removed.');
     } catch {
-      setStatus(status, 'Something went wrong — please try again.', true);
+      setStatus(status, 'Something went wrong. Please try again.', true);
     }
   });
 }
@@ -432,7 +432,7 @@ function renderSummary(member) {
             <span class="status-pill ${d.status}">${d.status}</span>
             ${d.status === 'pending' ? `<button type="button" class="chip danger" data-cancel="${escapeHtml(d.id)}">Cancel</button>` : ''}
           </li>`).join('')}
-      </ul>` : '<p>No donations yet — every euro pushes your team up the tally!</p>'}`;
+      </ul>` : '<p>No donations yet. Every euro moves your team up the tally.</p>'}`;
 
   el.querySelectorAll('[data-cancel]').forEach((btn) => btn.addEventListener('click', async () => {
     if (!confirm('Cancel this pledge? You can make a new one afterwards.')) return;

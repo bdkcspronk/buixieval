@@ -7,7 +7,7 @@ export const schedule = [
     title: 'Opening Party + Game Night',
     emoji: '🦘',
     time: '16:00 - 22:00',
-    blurb: 'Kick off the week at the Francken room with classic Aussie games, celebrating being in Groningen the outback way.',
+    blurb: 'We kick off the week in the Francken room with Aussie games.',
     tags: ['Opening', 'Games', 'Social'],
   },
   {
@@ -17,7 +17,7 @@ export const schedule = [
     title: 'Paint and Sip',
     emoji: '🎨',
     time: '16:00 - 22:00',
-    blurb: 'Grab a glass of Australian wine and get creative. No talent required, just vibes and a canvas.',
+    blurb: 'Grab a glass of Australian wine and paint something. You don\'t have to be any good at it.',
     tags: ['Chill', 'Social'],
   },
   {
@@ -27,7 +27,7 @@ export const schedule = [
     title: 'Pub Crawl',
     emoji: '🍻',
     time: '16:00 - 22:00',
-    blurb: 'Starting at the Francken room before we hit the town. A proper outback-style night out through Groningen.',
+    blurb: 'We start in the Francken room and then head out for a pub crawl through Groningen.',
     tags: ['Pub Crawl', 'Social'],
   },
   {
@@ -37,7 +37,7 @@ export const schedule = [
     title: 'Movie Night',
     emoji: '🎬',
     time: '16:00 - 22:00',
-    blurb: 'An Aussie classics marathon: Crocodile Dundee, BMX Bandits, The Castle, Happy Feet, and Kenny. Non-negotiable.',
+    blurb: 'Aussie films back to back: Crocodile Dundee, BMX Bandits, The Castle, Happy Feet and Kenny.',
     tags: ['Movies', 'Chill'],
   },
   {
@@ -47,7 +47,7 @@ export const schedule = [
     title: 'End Party',
     emoji: '🎉',
     time: '16:00 - 22:00',
-    blurb: 'Special prizes for the biggest donators, and we spend the rest of the night celebrating the week properly.',
+    blurb: 'Prizes for the biggest donators, then we party for the rest of the night.',
     tags: ['Party', 'Prizes'],
   },
   {
@@ -57,7 +57,7 @@ export const schedule = [
     title: 'Recovery Day',
     emoji: '🛋️',
     time: 'All Day',
-    blurb: 'Take it easy, rehydrate, and get ready for the big finish tomorrow. You earned it.',
+    blurb: 'Nothing planned. Sleep in, drink some water and rest up for Sunday.',
     tags: ['Recovery', 'Chill'],
   },
   {
@@ -67,7 +67,7 @@ export const schedule = [
     title: 'Watch the Runners',
     emoji: '🏃',
     time: 'Morning - Afternoon',
-    blurb: 'Support your Francken members running the 10km or half marathon. Turn it into a day drinking game, with Emma\'s bak getting upgraded at the end.',
+    blurb: 'Cheer on the Francken members running the 10 km or the half marathon. We make a drinking game of it, and Emma\'s bak gets upgraded at the end.',
     tags: ['Closing', 'Social'],
   },
 ];

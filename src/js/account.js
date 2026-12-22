@@ -98,16 +98,16 @@ export function accountLinks() {
 const MESSAGES = {
   'auth/invalid-credential': 'Wrong email or password.',
   'auth/wrong-password': 'Wrong email or password.',
-  'auth/user-not-found': 'No account with that email — create one instead.',
-  'auth/email-already-in-use': 'There is already an account with this email — log in instead.',
+  'auth/user-not-found': 'No account with that email. Create one instead.',
+  'auth/email-already-in-use': "There's already an account with this email. Log in instead.",
   'auth/weak-password': 'Your password needs at least 6 characters.',
   'auth/invalid-email': 'That email address looks wrong.',
-  'auth/too-many-requests': 'Too many tries — wait a minute and try again.',
-  'auth/popup-blocked': 'Your browser blocked the Google pop-up — allow pop-ups and try again.',
-  'auth/user-mismatch': 'That is a different Google account — pick the one you log in with here.',
+  'auth/too-many-requests': 'Too many tries. Wait a minute and try again.',
+  'auth/popup-blocked': 'Your browser blocked the Google pop-up. Allow pop-ups and try again.',
+  'auth/user-mismatch': "That's a different Google account. Pick the one you log in with here.",
   'auth/missing-password': 'Fill in your password.',
 };
-export const authMessage = (err) => MESSAGES[err?.code] || 'Something went wrong — please try again.';
+export const authMessage = (err) => MESSAGES[err?.code] || 'Something went wrong. Please try again.';
 
 // "Check your inbox" panel for email/password accounts that haven't verified yet.
 // The page re-renders by itself (via watchUser) once the email is verified.
@@ -134,9 +134,9 @@ export function renderVerify(root, user, { justCreated = false } = {}) {
   const check = async (quiet) => {
     try {
       await refreshUser();
-      if (!quiet && needsVerification(auth.currentUser)) say("Not verified yet — click the link in the email first.");
+      if (!quiet && needsVerification(auth.currentUser)) say("Not verified yet. Click the link in the email first.");
     } catch {
-      if (!quiet) say('Something went wrong — please try again.');
+      if (!quiet) say('Something went wrong. Please try again.');
     }
   };
 
@@ -149,7 +149,7 @@ export function renderVerify(root, user, { justCreated = false } = {}) {
       await sendVerification(user);
       say('Sent! Check your inbox.', false);
     } catch (err) {
-      say(MESSAGES[err.code] || 'Something went wrong — please try again.');
+      say(MESSAGES[err.code] || 'Something went wrong. Please try again.');
     } finally {
       button.disabled = false;
     }
@@ -210,7 +210,7 @@ export function renderLogin(root, { title = 'Log in', intro = '' } = {}) {
     };
     const fail = (err) => {
       if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return say('', false);
-      say(MESSAGES[err.code] || 'Something went wrong — please try again.');
+      say(MESSAGES[err.code] || 'Something went wrong. Please try again.');
     };
 
     root.querySelector('[data-google]').addEventListener('click', () => {

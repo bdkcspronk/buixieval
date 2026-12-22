@@ -7,7 +7,7 @@ export async function resizeImage(file) {
     throw new Error('Only JPG or PNG pictures, please.');
   }
   if (file.size > 15 * 1024 * 1024) {
-    throw new Error('That picture is too big — pick one under 15 MB.');
+    throw new Error('That picture is too big. Pick one under 15 MB.');
   }
 
   const bitmap = await createImageBitmap(file);
@@ -25,7 +25,7 @@ export async function resizeImage(file) {
     const url = canvas.toDataURL('image/jpeg', quality);
     if (url.length <= MAX_LENGTH) return url;
   }
-  throw new Error('Could not shrink that picture enough — try another one.');
+  throw new Error("Couldn't shrink that picture enough. Try another one.");
 }
 
 // Only accept what the rules allow, so a stored value can never break out of an src attribute.
