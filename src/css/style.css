@@ -2445,13 +2445,19 @@ textarea {
   margin-bottom: 12px;
 }
 
-/* Early donor badge, shown after a member's name */
+/* Early donor rosette, shown after a member's name */
 .early-badge {
   display: inline-block;
-  margin-left: 0.15em;
-  font-size: 0.85em;
-  line-height: 1;
-  vertical-align: 0.05em;
-  text-shadow: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-left: 0.05em;
+  vertical-align: -0.2em;
   cursor: help;
+}
+
+.early-badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }

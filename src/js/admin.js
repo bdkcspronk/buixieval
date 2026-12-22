@@ -193,7 +193,7 @@ function renderDashboard(user) {
             <textarea id="st-rewards" name="rewards" rows="10"></textarea>
           </div>
           <div class="field">
-            <label for="st-early">Early donor badge 🌅 — given to members with a confirmed donation pledged up to and including</label>
+            <label for="st-early">Early donor badge — given to members with a confirmed donation pledged up to and including</label>
             <input id="st-early" name="earlyDonorUntil" type="date" />
             <p class="small-print">Leave empty to hand out no badges.</p>
           </div>
